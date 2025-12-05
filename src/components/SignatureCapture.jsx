@@ -1,6 +1,6 @@
 import React, { useState, useRef, useEffect } from 'react';
 import SignaturePad from 'signature_pad';
-import { Type, PenTool, Upload, Download, FileText, Check, Eraser } from 'lucide-react';
+import { Type, PenTool, Upload, Download, FileText, Check, Eraser, File } from 'lucide-react';
 import './SignatureCapture.css';
 import { saveAs } from 'file-saver';
 import { mergeSignatureIntoDocument } from '../utils/mockMailMerge';
@@ -16,6 +16,7 @@ const SignatureCapture = () => {
     const [typedName, setTypedName] = useState('');
     const [selectedFont, setSelectedFont] = useState(FONTS[0].name);
     const [uploadedImage, setUploadedImage] = useState(null);
+    const [templateFile, setTemplateFile] = useState(null);
     const [isMerging, setIsMerging] = useState(false);
 
     const canvasRef = useRef(null);
@@ -69,6 +70,13 @@ const SignatureCapture = () => {
         }
     };
 
+    const handleTemplateUpload = (e) => {
+        const file = e.target.files[0];
+        if (file) {
+            setTemplateFile(file);
+        }
+    };
+
     const generateSignatureImage = () => {
         return new Promise((resolve) => {
             if (activeTab === 'draw') {
@@ -110,7 +118,7 @@ const SignatureCapture = () => {
         const dataUrl = await generateSignatureImage();
         if (dataUrl) {
             try {
-                await mergeSignatureIntoDocument(dataUrl);
+                await mergeSignatureIntoDocument(dataUrl, templateFile);
                 alert('Document signed and merged successfully!');
             } catch (error) {
                 console.error(error);
@@ -237,6 +245,41 @@ const SignatureCapture = () => {
                 )}
             </div>
 
+
+
+            <div className="template-upload" style={{
+                margin: '2rem 0',
+                padding: '1.5rem',
+                border: '1px solid var(--border)',
+                borderRadius: '8px',
+                background: '#fafafa'
+            }}>
+                <h3 style={{ fontSize: '1rem', marginBottom: '1rem', display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
+                    <FileText size={18} /> Document Template
+                </h3>
+                <p style={{ fontSize: '0.85rem', color: 'var(--text-muted)', marginBottom: '1rem' }}>
+                    Upload a Word document (.docx) with <code>{'\{%signature\}'}</code> where you want the signature to appear.
+                </p>
+                <div style={{ display: 'flex', alignItems: 'center', gap: '1rem' }}>
+                    <input
+                        type="file"
+                        accept=".docx"
+                        onChange={handleTemplateUpload}
+                        id="template-upload"
+                        style={{ display: 'none' }}
+                    />
+                    <label htmlFor="template-upload" className="btn btn-secondary" style={{ cursor: 'pointer' }}>
+                        <Upload size={16} /> {templateFile ? 'Change Template' : 'Upload .docx'}
+                    </label>
+                    {templateFile && (
+                        <span style={{ fontSize: '0.9rem', color: 'var(--success)' }}>
+                            <Check size={14} style={{ display: 'inline', marginRight: '4px' }} />
+                            {templateFile.name}
+                        </span>
+                    )}
+                </div>
+            </div>
+
             <div className="controls">
                 <button className="btn btn-secondary" onClick={handleExport}>
                     <Download size={18} /> Export PNG
@@ -246,7 +289,7 @@ const SignatureCapture = () => {
                     {isMerging ? 'Merging...' : 'Sign & Merge Document'}
                 </button>
             </div>
-        </div>
+        </div >
     );
 };
 
